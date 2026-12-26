@@ -1,0 +1,56 @@
+<!doctype html><html lang="hy"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ընտանեկան բյուջե</title>
+<meta name="claude:search" content="Հայերեն ընտանեկան բյուջեի հաշվիչ՝ ամսական պլան, գործարքներ և տարեկան ամփոփում դրամով։ Տվյալները պահվում են օգտվողի բրաուզերում։">
+<style>
+:root{--bg:#f3f7f6;--card:#fff;--ink:#14282b;--line:#cfdcda;--acc:#0f6b66;--in:#fff3c4;--bad:#b3261e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1c1e;--card:#17292c;--ink:#e6f0ee;--line:#2e474a;--acc:#5cc4bb;--in:#3b3620;--bad:#ff8a80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1c1e;--card:#17292c;--ink:#e6f0ee;--line:#2e474a;--acc:#5cc4bb;--in:#3b3620;--bad:#ff8a80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}h1{margin:0}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px;max-width:100%}
+input,textarea{background:var(--in)}button{cursor:pointer}button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.big{font-size:32px;font-weight:700;color:var(--acc)}
+.wrap{overflow-x:auto;background:var(--card)}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
+td input{width:110px}.bad{color:var(--bad)}
+</style></head><body><main>
+<h1>Ընտանեկան բյուջե</h1>
+<div class="row"><select id="y" aria-label="Տարի"></select><select id="m" aria-label="Ամիս"></select></div>
+<nav class="row" id="nav"></nav><div id="view"></div>
+<p><small>Տվյալները պահվում են միայն այս սարքի այս բրաուզերում։ Բրաուզերը մաքրելիս կջնջվեն, այնպես որ պահիր պահուստային պատճեն («Կարգավորումներ»)։</small></p>
+</main><script>
+const C='Աշխատավարձ|Լրացուցիչ եկամուտ|Այլ եկամուտ|Բնակարանի վարձ / հիփոթեք|Կոմունալ ծառայություններ|Հեռախոս և ինտերնետ|Մթերք|Սրճարան / ռեստորան|Տրանսպորտ / վառելիք|Երեխաներ / կրթություն|Առողջություն|Հագուստ|Ժամանց և հանգիստ|Նվերներ և տոներ|Վարկի վճար|Այլ ծախսեր|Արտակարգ իրավիճակի պահուստ|Երկարաժամկետ խնայողություն'.split('|');
+const M='Հունվար Փետրվար Մարտ Ապրիլ Մայիս Հունիս Հուլիս Օգոստոս Սեպտեմբեր Հոկտեմբեր Նոյեմբեր Դեկտեմբեր'.split(' ');
+const KEY='byuje2027';let D={names:[...C],plan:{},tx:[]},tab=0,msg='';
+try{D=JSON.parse(localStorage.getItem(KEY))||D}catch(e){}
+const $=s=>document.querySelector(s),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D));msg=''}catch(e){msg='Չհաջողվեց պահել։ Պատճենիր տվյալները «Կարգավորումներ»-ից։'}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=n=>n?Math.round(n).toLocaleString('en-US'):'-';
+const type=i=>i<3?0:i<16?1:2,TN=['Եկամուտներ','Ծախսեր','Խնայողություն'];
+for(let y=2027;y<=2031;y++)$('#y').add(new Option(y,y));M.forEach((n,i)=>$('#m').add(new Option(n,i+1)));
+const ym=(m=$('#m').value)=>$('#y').value+'-'+String(m).padStart(2,'0');
+const plan=(i,k)=>(D.plan[k]||{})[i]||0;
+const fact=(i,k)=>D.tx.reduce((s,t)=>s+(t.c==i&&t.d.startsWith(k)?t.a:0),0);
+const sum=(f,t,k)=>C.reduce((s,_,i)=>s+(type(i)==t?f(i,k):0),0);
+const left=(f,k)=>sum(f,0,k)-sum(f,1,k)-sum(f,2,k);
+const table=(h,b)=>`<div class="wrap"><table><tr>${h.map(x=>'<th>'+x).join('')}</tr>${b}</table></div>`;
+const opts=()=>D.names.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');
+const views=[
+['Բյուջե',()=>{const k=ym();return `<div>Ամսվա մնացորդ</div><div class="big">${left(fact,k).toLocaleString('en-US')} ֏</div>`+table(['Կատեգորիա','Պլան','Փաստացի','Տարբերություն'],TN.map((n,t)=>`<tr><th>${n}<th>${fmt(sum(plan,t,k))}<th>${fmt(sum(fact,t,k))}<th>`+D.names.map((c,i)=>{if(type(i)!=t)return'';const p=plan(i,k),f=fact(i,k),d=t==1?p-f:f-p;return `<tr><td>${esc(c)}<td>${fmt(p)}<td>${fmt(f)}<td class="${d<0?'bad':''}">${fmt(d)}`}).join('')).join(''))}],
+['Գործարքներ',()=>`<form class="row" id="f"><input type="date" name="d" required min="2027-01-01" max="2031-12-31" value="${ym()}-01"><select name="c">${opts()}</select><input name="n" placeholder="Նկարագրություն"><input type="number" name="a" min="1" step="any" required placeholder="Գումար"><button>Ավելացնել</button></form>`+table(['Ամսաթիվ','Կատեգորիա','Գումար',''],D.tx.map((t,j)=>[t,j]).filter(x=>x[0].d.startsWith(ym())).sort((a,b)=>a[0].d.localeCompare(b[0].d)).map(([t,j])=>`<tr><td>${t.d.split('-').reverse().join('.')}<td>${esc(D.names[t.c])}<br><small>${esc(t.n)}</small><td>${fmt(t.a)}<td><button data-del="${j}">Ջնջել</button>`).join(''))],
+['Պլան',()=>table(['Կատեգորիա','Գումար'],D.names.map((c,i)=>`<tr><td>${esc(c)}<td><input type="number" min="0" data-plan="${i}" value="${plan(i,ym())||''}">`).join(''))],
+['Տարեկան',()=>table(['Ամիս','Եկամուտ','Ծախս','Խնայողություն','Մնացորդ','Պլան մնացորդ'],M.map((n,j)=>{const k=ym(j+1);return `<tr><td>${n}`+[0,1,2].map(t=>'<td>'+fmt(sum(fact,t,k))).join('')+`<td>${fmt(left(fact,k))}<td>${fmt(left(plan,k))}`}).join(''))],
+['Կարգավորումներ',()=>'<h3>Կատեգորիաների անունները</h3>'+D.names.map((n,i)=>`<div class="row"><input data-name="${i}" value="${esc(n)}" aria-label="Կատեգորիա ${i+1}"></div>`).join('')+`<h3>Պահուստային պատճեն</h3><p>Պատճենիր տեքստը ու պահիր։ Վերականգնելու համար տեղադրիր այն ու սեղմիր կոճակը (ներկա տվյալները կփոխարինվեն)։</p><textarea id="b" rows="4" style="width:100%">${esc(JSON.stringify(D))}</textarea><button id="r">Վերականգնել</button>`]];
+function draw(){$('#nav').innerHTML=views.map((v,i)=>`<button data-tab="${i}" aria-pressed="${i==tab}">${v[0]}</button>`).join('');$('#view').innerHTML=(msg?`<p class="bad">${msg}</p>`:'')+views[tab][1]()}
+$('#y').onchange=$('#m').onchange=draw;
+document.onclick=e=>{const b=e.target;
+if(b.dataset.tab){tab=+b.dataset.tab;msg='';draw()}
+if(b.dataset.del){if(b.dataset.sure){D.tx.splice(b.dataset.del,1);save();draw()}else{b.dataset.sure=1;b.textContent='Հաստատե՞լ'}}
+if(b.id=='r'){try{const x=JSON.parse($('#b').value);if(!Array.isArray(x.tx)||!Array.isArray(x.names)||!x.plan)throw 0;x.tx.forEach(t=>{t.a=+t.a;t.d.startsWith('2')});D=x;save()}catch(_){msg='Տեքստը ամբողջական չէ։ Պատճենիր նորից։'}draw()}};
+document.onchange=e=>{const t=e.target;
+if(t.dataset.plan){(D.plan[ym()]??={})[t.dataset.plan]=+t.value;save()}
+if(t.dataset.name){D.names[t.dataset.name]=t.value.trim()||C[t.dataset.name];save()}};
+document.onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));D.tx.push({d:f.d,c:+f.c,n:f.n,a:+f.a});$('#y').value=+f.d.slice(0,4);$('#m').value=+f.d.slice(5,7);save();draw()};
+draw();
+</script></body></html>
